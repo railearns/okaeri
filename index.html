@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>おかえり</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400&family=Playfair+Display:ital@1&family=Dancing+Script:wght@500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    html, body {
+      min-height: 100vh;
+      font-family: 'Noto Serif JP', serif;
+      background: #fdf4f5;
+      overflow-x: hidden;
+    }
+
+    /* ── BACKGROUND ── */
+    .bg {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, #fff5f6 0%, #fdeef0 40%, #fef6ee 100%);
+      z-index: 0;
+    }
+
+    /* ── FALLING PETALS CANVAS ── */
+    canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ── CONTENT ── */
+    .content {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 24px 80px;
+      gap: 0;
+    }
+
+    /* ── TOP GREETING ── */
+    .greeting {
+      text-align: center;
+      margin-bottom: 36px;
+      animation: riseIn .9s ease both;
+    }
+    .okaeri {
+      font-size: clamp(2.8rem, 10vw, 5rem);
+      font-weight: 300;
+      color: #2e1a1e;
+      letter-spacing: .12em;
+      line-height: 1;
+    }
+    .okaeri span {
+      color: #c2636a;
+    }
+    .sub-jp {
+      margin-top: 10px;
+      font-size: clamp(1rem, 3vw, 1.4rem);
+      font-weight: 300;
+      color: #a07a80;
+      letter-spacing: .2em;
+    }
+
+    /* ── VIDEO FRAME ── */
+    .video-wrap {
+      animation: riseIn .9s .15s ease both;
+      width: min(480px, 92vw);
+    }
+
+    .video-border {
+      border-radius: 16px;
+      padding: 6px;
+      background: linear-gradient(135deg, #e8b4b8, #f5d5c0, #e8b4b8, #f0c8d0);
+      box-shadow:
+        0 20px 60px rgba(194, 99, 106, .18),
+        0 6px 20px rgba(194, 99, 106, .1);
+    }
+
+    .video-inner {
+      border-radius: 12px;
+      overflow: hidden;
+      background: #1a0e10;
+      aspect-ratio: 16/9;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ── YOUR VIDEO HERE ── */
+    .video-inner video,
+    .video-inner iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border: none;
+    }
+
+    .placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: rgba(255,200,180,.5);
+    }
+    .placeholder svg { opacity: .5; }
+    .placeholder p {
+      font-size: .65rem;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+    }
+
+    /* ── MESSAGE CARD ── */
+    .message-card {
+      width: min(480px, 92vw);
+      margin-top: 28px;
+      background: rgba(255,255,255,.75);
+      border: 1px solid rgba(194,99,106,.15);
+      border-radius: 16px;
+      padding: 32px 36px;
+      text-align: center;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px rgba(194,99,106,.08);
+      animation: riseIn .9s .3s ease both;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* decorative corner petals */
+    .message-card::before,
+    .message-card::after {
+      content: '🌸';
+      position: absolute;
+      font-size: 1.4rem;
+      opacity: .25;
+    }
+    .message-card::before { top: 12px; left: 14px; }
+    .message-card::after  { bottom: 12px; right: 14px; transform: rotate(180deg); }
+
+    .msg-jp {
+      font-size: clamp(1.2rem, 4vw, 1.7rem);
+      font-weight: 400;
+      color: #2e1a1e;
+      letter-spacing: .18em;
+      line-height: 1.9;
+      margin-bottom: 18px;
+    }
+    .msg-jp .highlight {
+      color: #c2636a;
+    }
+
+    .divider {
+      width: 48px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #e8b4b8, transparent);
+      margin: 0 auto 18px;
+    }
+
+    .msg-en {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(1.05rem, 3.5vw, 1.35rem);
+      color: #a07a80;
+      line-height: 1.7;
+    }
+
+    .msg-heart {
+      margin-top: 16px;
+      font-size: .9rem;
+      letter-spacing: .5em;
+      color: #e8b4b8;
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes riseIn {
+      from { opacity:0; transform: translateY(20px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+
+    /* ── SURPRISE COVER ── */
+    .cover {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      /* soft pink gradient cover */
+      background: linear-gradient(145deg, #f9dde0, #fceef0, #f8d8dc, #fdf0f2);
+      transition: opacity .8s ease, transform .8s ease;
+    }
+    .cover.revealed {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+
+    /* floating petals on the cover itself */
+    .cover-petal {
+      position: absolute;
+      font-size: 1.4rem;
+      animation: coverFloat linear infinite;
+      pointer-events: none;
+      opacity: .55;
+    }
+    @keyframes coverFloat {
+      0%   { transform: translateY(0)   rotate(0deg);   opacity: .3; }
+      50%  { opacity: .7; }
+      100% { transform: translateY(-110%) rotate(25deg); opacity: .2; }
+    }
+
+    /* gift bow icon */
+    .cover-bow {
+      font-size: 2.8rem;
+      animation: bowbob 2.5s ease-in-out infinite;
+      line-height: 1;
+    }
+    @keyframes bowbob {
+      0%,100% { transform: translateY(0) scale(1); }
+      50%      { transform: translateY(-5px) scale(1.06); }
+    }
+
+    .cover-title {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(1.3rem, 4vw, 1.7rem);
+      color: #b05060;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .cover-sub {
+      font-size: .68rem;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      color: #c09098;
+      text-align: center;
+    }
+
+    /* tap ripple hint */
+    .tap-ring {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      border: 2px solid rgba(194,99,106,.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .tap-ring::before {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 1px solid rgba(194,99,106,.18);
+      animation: tapPulse 2s ease-in-out infinite;
+    }
+    .tap-ring::after {
+      content: '';
+      position: absolute;
+      inset: -16px;
+      border-radius: 50%;
+      border: 1px solid rgba(194,99,106,.08);
+      animation: tapPulse 2s .4s ease-in-out infinite;
+    }
+    @keyframes tapPulse {
+      0%,100% { transform: scale(1);    opacity: .8; }
+      50%      { transform: scale(1.18); opacity: .2; }
+    }
+    .tap-ring svg { position: relative; z-index: 1; }
+
+    /* ── UNMUTE FALLBACK BUTTON ── */
+    #unmuteBtn {
+      display: none;
+      position: absolute;
+      bottom: 10px; right: 10px;
+      z-index: 20;
+      background: rgba(0,0,0,.55);
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 20px;
+      padding: 5px 12px;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: #fff;
+      font-size: .7rem;
+      letter-spacing: .1em;
+      backdrop-filter: blur(6px);
+      transition: background .2s;
+    }
+    #unmuteBtn:hover { background: rgba(194,99,106,.7); }
+  </style>
+</head>
+<body>
+
+<div class="bg"></div>
+<canvas id="petalCanvas"></canvas>
+
+<div class="content">
+
+  <!-- Greeting -->
+  <div class="greeting">
+    <div class="okaeri">おかえり<span>。</span></div>
+    <div class="sub-jp">お疲れ様でした</div>
+  </div>
+
+  <!-- Video -->
+  <div class="video-wrap">
+    <div class="video-border">
+      <div class="video-inner">
+        <video id="myVid"            ║
+          ║    src="okaeri.mp4"            ║
+          ║    loop playsinline>          ║
+          ║  </video>  
+        
+        
+
+        <!--
+        
+          ╔════════════════════════════════╗
+          ║   PUT YOUR VIDEO HERE          ║
+          ║   ⚠️  Do NOT add "muted"!      ║
+          ║   Sound works because she      ║
+          ║   taps the cover first.        ║
+          ║                               ║
+          ║  Local file:                  ║
+          ║  <video id="myVid"            ║
+          ║    src="video.mp4"            ║
+          ║    loop playsinline>          ║
+          ║  </video>                     ║
+          ║                               ║
+          ║  YouTube: sound auto-enables  ║
+          ║  <iframe                      ║
+          ║  src="https://www.youtube.com ║
+          ║  /embed/YOUR_VIDEO_ID         ║
+          ║  ?enablejsapi=1"              ║
+          ║  allow="autoplay;fullscreen"  ║
+          ║  ></iframe>                   ║
+          ╚════════════════════════════════╝
+        -->
+        <div class="placeholder">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+            <polygon points="5,3 19,12 5,21"/>
+          </svg>
+          <p>your video here</p>
+        </div>
+
+        <!-- ── SURPRISE COVER (sits on top, click to reveal) ── -->
+        <div class="cover" id="surpriseCover" onclick="revealVideo()">
+
+          <!-- drifting petals on cover -->
+          <span class="cover-petal" style="left:8%;  bottom:-10%; animation-duration:6s;  animation-delay:0s;">🌸</span>
+          <span class="cover-petal" style="left:25%; bottom:-10%; animation-duration:8s;  animation-delay:1.5s; font-size:1rem;">🌷</span>
+          <span class="cover-petal" style="left:55%; bottom:-10%; animation-duration:7s;  animation-delay:0.8s;">🌸</span>
+          <span class="cover-petal" style="left:75%; bottom:-10%; animation-duration:9s;  animation-delay:2.2s; font-size:1.1rem;">🌸</span>
+          <span class="cover-petal" style="left:88%; bottom:-10%; animation-duration:6.5s;animation-delay:3s;  font-size:.9rem;">🌷</span>
+
+          <!-- bow / gift -->
+          <div class="cover-bow">🎁</div>
+
+          <div class="cover-title">
+            There's something<br>waiting for you ✨
+          </div>
+
+          <!-- tap hint -->
+          <div class="tap-ring">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c2636a" stroke-width="2" stroke-linecap="round">
+              <path d="M8 13s1.5 2 4 2 4-2 4-2"/>
+              <circle cx="9" cy="9" r="1" fill="#c2636a" stroke="none"/>
+              <circle cx="15" cy="9" r="1" fill="#c2636a" stroke="none"/>
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
+            </svg>
+          </div>
+
+          <div class="cover-sub">tap to unwrap ♡</div>
+        </div>
+
+        <!-- Unmute fallback (only shows if browser blocks audio) -->
+        <button id="unmuteBtn" onclick="
+          const v = document.querySelector('.video-inner video');
+          if(v){ v.muted=false; v.volume=1; v.play(); }
+          this.style.display='none';
+        ">
+          🔊 tap for sound
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Message -->
+  <div class="message-card">
+    <div class="msg-jp">
+      今日も<span class="highlight">よく頑張った</span>ね。<br>
+      おかえり、お疲れ様。<br>
+      ゆっくり休んでね。
+    </div>
+    <div class="divider"></div>
+    <div class="msg-en">
+      You did such a good job today.<br>
+      Welcome home, you worked so hard.<br>
+      Please rest now — you deserve it. 🌸
+    </div>
+    <div class="msg-heart">♡ &nbsp; ♡ &nbsp; ♡</div>
+  </div>
+
+</div>
+
+<script>
+  // ── SURPRISE REVEAL ──
+  function revealVideo() {
+    const cover = document.getElementById('surpriseCover');
+    cover.classList.add('revealed');
+
+    // ── VIDEO with SOUND ──
+    // Because the user just tapped, the browser allows audio.
+    // We do NOT use muted — the video tag should NOT have the muted attribute.
+    const vid = document.querySelector('.video-inner video');
+    if (vid) {
+      vid.muted  = false;
+      vid.volume = 1.0;
+      vid.play().catch(() => {
+        // Rare fallback: show a small unmute button
+        const u = document.getElementById('unmuteBtn');
+        if (u) u.style.display = 'flex';
+      });
+    }
+
+    // ── YOUTUBE iframe with sound ──
+    const frame = document.querySelector('.video-inner iframe');
+    if (frame) {
+      // Strip any existing mute/autoplay params and re-add with sound on
+      let src = frame.src
+        .replace(/[?&]mute=\d/g, '')
+        .replace(/[?&]autoplay=\d/g, '');
+      const sep = src.includes('?') ? '&' : '?';
+      frame.src = src + sep + 'autoplay=1&mute=0';
+    }
+  }
+
+  // ── CHERRY BLOSSOM PETAL ANIMATION ──
+  const canvas = document.getElementById('petalCanvas');
+  const ctx    = canvas.getContext('2d');
+
+  function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Petal shapes
+  const COLORS = [
+    'rgba(242,168,173,',
+    'rgba(255,200,210,',
+    'rgba(235,148,158,',
+    'rgba(255,180,190,',
+    'rgba(248,210,215,',
+    'rgba(230,140,160,',
+  ];
+
+  class Petal {
+    constructor() { this.reset(true); }
+
+    reset(initial = false) {
+      this.x    = Math.random() * canvas.width;
+      this.y    = initial ? Math.random() * canvas.height : -20;
+      this.size = Math.random() * 10 + 5;
+      this.speedY = Math.random() * .8 + .4;
+      this.speedX = (Math.random() - .5) * .6;
+      this.rot    = Math.random() * Math.PI * 2;
+      this.rotSpeed = (Math.random() - .5) * .04;
+      this.alpha  = Math.random() * .5 + .35;
+      this.sway   = Math.random() * .6 + .2;
+      this.swaySpeed = Math.random() * .02 + .008;
+      this.swayOffset = Math.random() * Math.PI * 2;
+      this.color  = COLORS[Math.floor(Math.random() * COLORS.length)];
+    }
+
+    update(t) {
+      this.y   += this.speedY;
+      this.x   += this.speedX + Math.sin(t * this.swaySpeed + this.swayOffset) * this.sway;
+      this.rot += this.rotSpeed;
+      if (this.y > canvas.height + 20) this.reset();
+    }
+
+    draw() {
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.rot);
+      ctx.globalAlpha = this.alpha;
+
+      // Draw a simple petal shape (oval with pointed ends)
+      ctx.beginPath();
+      ctx.ellipse(0, 0, this.size * .45, this.size, 0, 0, Math.PI * 2);
+      ctx.fillStyle = this.color + this.alpha + ')';
+      ctx.fill();
+
+      // Petal center shimmer
+      ctx.beginPath();
+      ctx.ellipse(0, -this.size * .2, this.size * .18, this.size * .45, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,240,245,' + (this.alpha * .5) + ')';
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  // Flowers that float up gently in background
+  class Bloom {
+    constructor() { this.reset(true); }
+    reset(initial = false) {
+      this.x     = Math.random() * canvas.width;
+      this.y     = initial ? Math.random() * canvas.height : canvas.height + 30;
+      this.size  = Math.random() * 18 + 8;
+      this.speedY = -(Math.random() * .25 + .08);
+      this.alpha  = Math.random() * .12 + .04;
+      this.rot    = Math.random() * Math.PI * 2;
+      this.rotSpeed = (Math.random() - .5) * .006;
+      this.color  = COLORS[Math.floor(Math.random() * COLORS.length)];
+    }
+    update() {
+      this.y   += this.speedY;
+      this.rot += this.rotSpeed;
+      if (this.y < -30) this.reset();
+    }
+    draw() {
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.rot);
+      ctx.globalAlpha = this.alpha;
+      // Draw 5-petal flower
+      for (let i = 0; i < 5; i++) {
+        ctx.save();
+        ctx.rotate((i / 5) * Math.PI * 2);
+        ctx.beginPath();
+        ctx.ellipse(0, -this.size * .55, this.size * .3, this.size * .55, 0, 0, Math.PI * 2);
+        ctx.fillStyle = this.color + this.alpha + ')';
+        ctx.fill();
+        ctx.restore();
+      }
+      // centre
+      ctx.beginPath();
+      ctx.arc(0, 0, this.size * .18, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,230,180,' + this.alpha * 2 + ')';
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Initialise particles
+  const PETALS = Array.from({ length: 55 }, () => new Petal());
+  const BLOOMS = Array.from({ length: 18 }, () => new Bloom());
+
+  let t = 0;
+  function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    t += 1;
+
+    BLOOMS.forEach(b => { b.update(); b.draw(); });
+    PETALS.forEach(p => { p.update(t); p.draw(); });
+
+    requestAnimationFrame(loop);
+  }
+  loop();
+</script>
+
+</body>
+</html>
